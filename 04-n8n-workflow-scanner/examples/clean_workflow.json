@@ -1,0 +1,21 @@
+{
+  "name": "Demo: hardened workflow",
+  "nodes": [
+    {
+      "name": "Protected Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": { "path": "order-intake", "httpMethod": "POST", "authentication": "headerAuth" }
+    },
+    {
+      "name": "Call CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "url": "https://crm.example.com/api/leads",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "crmApi"
+      },
+      "credentials": { "crmApi": { "id": "12", "name": "CRM production" } }
+    }
+  ],
+  "settings": { "errorWorkflow": "AbC123" }
+}

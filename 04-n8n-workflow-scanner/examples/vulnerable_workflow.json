@@ -1,0 +1,31 @@
+{
+  "name": "Demo: intentionally vulnerable workflow",
+  "nodes": [
+    {
+      "name": "Public Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "parameters": { "path": "order-intake", "httpMethod": "POST" }
+    },
+    {
+      "name": "Call CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "url": "http://crm.example.com/api/leads",
+        "apiKey": "correct-horse-battery-staple",
+        "options": { "allowUnauthorizedCerts": true }
+      }
+    },
+    {
+      "name": "Run Script",
+      "type": "n8n-nodes-base.executeCommand",
+      "parameters": { "command": "convert {{ $json.filename }} out.png" }
+    },
+    {
+      "name": "Transform",
+      "type": "n8n-nodes-base.code",
+      "parameters": { "jsCode": "return eval(items[0].json.expression);" }
+    }
+  ],
+  "pinData": { "Call CRM": [{ "json": { "password": "hunter2hunter2" } }] },
+  "settings": {}
+}
