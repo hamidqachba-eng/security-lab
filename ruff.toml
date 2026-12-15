@@ -1,3 +1,5 @@
 line-length = 140
+target-version = "py312"  # match CI; makes lint results the same on every machine
+
 [lint]
 select = ["E", "F", "W", "I", "B", "UP"]

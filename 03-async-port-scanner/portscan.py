@@ -99,7 +99,7 @@ async def probe(host: str, port: int, timeout: float, sem: asyncio.Semaphore) ->
             reader, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout)
         except ConnectionRefusedError:
             return PortResult(host, port, "closed")
-        except (asyncio.TimeoutError, OSError):
+        except (TimeoutError, OSError):
             # Timeout or unreachable: a firewall dropping packets looks like this.
             return PortResult(host, port, "filtered")
 
@@ -109,7 +109,7 @@ async def probe(host: str, port: int, timeout: float, sem: asyncio.Semaphore) ->
                 writer.write(b"HEAD / HTTP/1.0\r\n\r\n")
                 await writer.drain()
             banner = await asyncio.wait_for(reader.read(256), timeout=min(timeout, 1.0))
-        except (asyncio.TimeoutError, OSError):
+        except (TimeoutError, OSError):
             pass  # open port that stays silent (e.g. TLS waiting for ClientHello)
         finally:
             writer.close()
