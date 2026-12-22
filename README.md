@@ -1,7 +1,30 @@
 # security-lab
 
+[![CI](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Tests](https://img.shields.io/badge/tests-60%20passing-brightgreen)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+
 Small, tested security tools and experiments, built to learn by doing and to show the work.
 Everything here is **defensive or educational**, runs on your own machines, and ships with tests.
+
+```mermaid
+flowchart LR
+    subgraph Inputs["Target / log source"]
+        A["Live host or VM"]
+        B["auth.log"]
+        C["n8n workflow JSON"]
+        D["Loopback traffic"]
+    end
+    SG["Scope guard\n(refuses public/non-private targets\nunless --authorized)"]
+    A --> SG
+    SG --> T01["01 Linux audit\nMarkdown report"]
+    B --> T02["02 SSH brute-force detector\nsliding-window, IPv4/IPv6"]
+    C --> T04["04 n8n workflow scanner\nsecrets, open webhooks, SARIF"]
+    SG --> T03["03 Async port scanner\nasyncio TCP + banner grab"]
+    D --> T05["05 Packet lab\nproves HTTP leaks, TLS doesn't"]
+    T01 & T02 & T03 & T04 & T05 --> OUT["Test-backed, honest-limits output\n(no secret ever printed in full)"]
+```
 
 | # | Project | What it proves | Language | Tests |
 |---|---------|----------------|----------|-------|
