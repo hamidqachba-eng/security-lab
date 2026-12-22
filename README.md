@@ -10,20 +10,17 @@ Everything here is **defensive or educational**, runs on your own machines, and 
 
 ```mermaid
 flowchart LR
-    subgraph Inputs["Target / log source"]
-        A["Live host or VM"]
-        B["auth.log"]
-        C["n8n workflow JSON"]
-        D["Loopback traffic"]
-    end
-    SG["Scope guard\n(refuses public/non-private targets\nunless --authorized)"]
-    A --> SG
-    SG --> T01["01 Linux audit\nMarkdown report"]
-    B --> T02["02 SSH brute-force detector\nsliding-window, IPv4/IPv6"]
-    C --> T04["04 n8n workflow scanner\nsecrets, open webhooks, SARIF"]
-    SG --> T03["03 Async port scanner\nasyncio TCP + banner grab"]
-    D --> T05["05 Packet lab\nproves HTTP leaks, TLS doesn't"]
-    T01 & T02 & T03 & T04 & T05 --> OUT["Test-backed, honest-limits output\n(no secret ever printed in full)"]
+    A["Live host or VM"] --> SG
+    B["auth.log"] --> T02
+    C["n8n workflow JSON"] --> T04
+    D["Loopback traffic"] --> T05
+    SG["Scope guard: refuses public targets unless authorized"] --> T01["01 Linux audit: Markdown report"]
+    SG --> T03["03 Async port scanner: asyncio TCP plus banner grab"]
+    T02["02 SSH brute-force detector: sliding window, IPv4/IPv6"] --> OUT
+    T04["04 n8n workflow scanner: secrets, open webhooks, SARIF"] --> OUT
+    T05["05 Packet lab: proves HTTP leaks while TLS does not"] --> OUT
+    T01 --> OUT["Test-backed output, no secret ever printed in full"]
+    T03 --> OUT
 ```
 
 | # | Project | What it proves | Language | Tests |
