@@ -13,4 +13,11 @@ jobs:
       - run: make lint
       # Project 05's end-to-end test needs raw sockets, so run it as root.
       - run: sudo "$(which python)" -m pytest -q 05-packet-lab
+      # Project 06 runs against real PostgreSQL + PostgREST; the binary is pinned by checksum.
+      - name: fetch PostgREST
+        run: |
+          curl -fsSL -o postgrest.tar.xz https://github.com/PostgREST/postgrest/releases/download/v13.0.4/postgrest-v13.0.4-linux-static-x86-64.tar.xz
+          tar -xJf postgrest.tar.xz -C "$RUNNER_TEMP"
+          echo "22fd686bd817e4ee1ddd7449f5cce56202437017afea2baee363bb496566c4c6  $RUNNER_TEMP/postgrest" | sha256sum -c
+      - run: sudo env POSTGREST="$RUNNER_TEMP/postgrest" REQUIRE_STACK=1 "$(which python)" -m pytest -q -p no:cacheprovider 06-tenant-leak-check
       - run: make test

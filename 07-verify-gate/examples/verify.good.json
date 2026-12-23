@@ -1,0 +1,21 @@
+{
+  "cwd": ".",
+  "touched": ["cli:slugify", "flag:--remote", "input:stdin"],
+  "proposal_only": ["wire this gate into n8n as a post-build webhook step"],
+  "checks": [
+    {"id": "happy-basic", "kind": "happy", "cmd": ["python3", "good_app.py"], "stdin": "Hello World",
+     "must_include": ["hello-world"], "covers": ["cli:slugify", "input:stdin"]},
+    {"id": "happy-arabic", "kind": "happy", "cmd": ["python3", "good_app.py"], "stdin": "مرحبا بالعالم",
+     "must_include": ["مرحبا"], "covers": ["cli:slugify"]},
+    {"id": "empty-input", "kind": "empty", "cmd": ["python3", "good_app.py"], "stdin": "",
+     "expect_exit": 2, "must_include": ["empty input"], "covers": ["input:stdin"]},
+    {"id": "offline-remote", "kind": "offline", "cmd": ["python3", "good_app.py", "--remote"], "stdin": "Offline Test",
+     "must_include": ["offline-test"], "covers": ["flag:--remote"]},
+    {"id": "break-huge", "kind": "break", "cmd": ["python3", "good_app.py"], "stdin": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "expect_exit": 2, "covers": ["input:stdin"]},
+    {"id": "double-submit", "kind": "extra", "cmd": ["python3", "good_app.py"], "stdin": "Same Input",
+     "repeat": 3, "stable": true, "covers": ["cli:slugify"]}
+  ],
+  "ratchet": {"tests_cmd": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"],
+              "count_regex": "Ran (\\d+) tests?", "baseline_file": ".verify/baseline.json"}
+}
