@@ -22,4 +22,6 @@ jobs:
       - run: sudo env POSTGREST="$RUNNER_TEMP/postgrest" REQUIRE_STACK=1 "$(which python)" -m pytest -q -p no:cacheprovider 06-tenant-leak-check
       # Root, because the runner blocks unprivileged network namespaces.
       - run: sudo env REQUIRE_NETNS=1 "$(which python)" -m pytest -q -p no:cacheprovider 07-verify-gate/scripts/tests
+      # Project 08 uses only an in-process stdlib HTTP server, no extra services needed.
+      - run: python -m pytest -q 08-idor-scan
       - run: make test
