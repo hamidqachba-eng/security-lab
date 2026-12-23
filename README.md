@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-60%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-91%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 
 Small, tested security tools and experiments, built to learn by doing and to show the work.
@@ -30,6 +30,10 @@ flowchart LR
 | 03 | [Async port scanner](03-async-port-scanner/) | TCP, `asyncio`, banner grabbing, a scope guard that refuses non-private targets | Python | pytest |
 | 04 | [n8n workflow scanner](04-n8n-workflow-scanner/) | Static analysis of automation workflows: secrets, open webhooks, shell/eval; SARIF output | Python | pytest |
 | 05 | [Packet lab](05-packet-lab/) | Captures real packets and proves HTTP leaks a password while TLS does not; writes Wireshark `.pcap` | Python | pytest |
+| 06 | [Tenant leak check](06-tenant-leak-check/) | Can one Supabase user read another's rows? Two test accounts, read-only | Python | real Postgres + PostgREST |
+| 07 | [verify-gate](07-verify-gate/) | Proves a build runs before it is called done: break tests, evidence, recheck | Python | pytest |
+
+Also on Apify: [Website Security Snapshot](https://apify.com/hamidqachba/website-security-snapshot), a headers, TLS and cookie audit.
 
 ## Run everything
 
@@ -44,7 +48,7 @@ Project 05 needs root (raw packet capture on loopback) and `openssl`; its end-to
 ## Principles
 
 - **Read-only by default.** Nothing blocks, deletes, or changes a host.
-- **Scope guards.** The scanner refuses public addresses unless you pass `--authorized`.
+- **Scope guards.** The port scanner refuses public addresses unless you pass `--authorized`; the tenant leak check refuses to run without `--i-have-permission`.
 - **No secret ever printed in full.** The n8n scanner masks matches; test fixtures build fake keys at runtime so no token-shaped strings are committed.
 - **Honest limits.** Each README lists what the tool does *not* do.
 

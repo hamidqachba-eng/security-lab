@@ -4,3 +4,5 @@ __pycache__/
 captures/
 *.pcap
 .env
+.verify/
+leak-check.json
