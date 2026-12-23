@@ -1,14 +1,18 @@
 """Tests for verify_gate itself. Each test builds a throwaway project in tmp."""
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import verify_gate as vg
 
 PY = sys.executable
+# Some hosts block unprivileged namespaces. CI sets REQUIRE_NETNS so the test must run there.
+CAN_ISOLATE = bool(os.environ.get("REQUIRE_NETNS") or vg._offline_wrapper()[0])
 
 
 def check(id, kind, code, **kw):
@@ -103,6 +107,13 @@ class GateTest(unittest.TestCase):
         manifest, _ = self.run_spec({"checks": c})
         self.assertIn("not idempotent", " ".join(manifest["results"][0]["reasons"]))
 
+    def test_missing_isolation_is_reported_as_weak(self):
+        with mock.patch.object(vg.shutil, "which", return_value=None):
+            prefix, label = vg._offline_wrapper()
+        self.assertEqual(prefix, [])
+        self.assertIn("WEAK", label)
+
+    @unittest.skipUnless(CAN_ISOLATE, "this host blocks network namespaces for this user")
     def test_offline_check_really_has_no_network(self):
         code = "import socket;socket.create_connection(('1.1.1.1',80),timeout=2);print('REACHED')"
         c = full_checks()

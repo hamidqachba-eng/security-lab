@@ -20,4 +20,6 @@ jobs:
           tar -xJf postgrest.tar.xz -C "$RUNNER_TEMP"
           echo "22fd686bd817e4ee1ddd7449f5cce56202437017afea2baee363bb496566c4c6  $RUNNER_TEMP/postgrest" | sha256sum -c
       - run: sudo env POSTGREST="$RUNNER_TEMP/postgrest" REQUIRE_STACK=1 "$(which python)" -m pytest -q -p no:cacheprovider 06-tenant-leak-check
+      # Root, because the runner blocks unprivileged network namespaces.
+      - run: sudo env REQUIRE_NETNS=1 "$(which python)" -m pytest -q -p no:cacheprovider 07-verify-gate/scripts/tests
       - run: make test
