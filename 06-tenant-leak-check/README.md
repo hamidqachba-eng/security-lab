@@ -31,7 +31,7 @@ column grants. A PASS does not mean the app is secure. Tables meant to be shared
 ## Tests
 
 The tests run a real PostgreSQL and PostgREST with a small stand-in for Supabase Auth and planted leaks.
-They need root, PostgreSQL 16 and PostgREST (`PG_BIN`, `POSTGREST`); otherwise they are skipped.
+They need root, PostgreSQL and PostgREST (`PG_BIN`, `POSTGREST`); otherwise they are skipped.
 `python3 tests/run_demo.py` shows the report before and after the fix.
 
 ## Want it run for you?

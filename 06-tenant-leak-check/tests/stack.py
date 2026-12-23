@@ -17,7 +17,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PG = Path(os.environ.get("PG_BIN", "/usr/lib/postgresql/16/bin"))
+# Newest installed version wins, because the version differs between machines.
+_FOUND = sorted(Path("/usr/lib/postgresql").glob("*/bin/initdb"), key=lambda p: int(p.parts[4]))
+PG = Path(os.environ.get("PG_BIN") or (_FOUND[-1].parent if _FOUND else "/nonexistent"))
 POSTGREST = os.environ.get("POSTGREST") or shutil.which("postgrest")
 TABLES = [{"name": "notes", "owner": "user_id"}, {"name": "orders", "owner": "user_id"},
           {"name": "invoices", "owner": "user_id"}, {"name": "drafts", "owner": "user_id"},
