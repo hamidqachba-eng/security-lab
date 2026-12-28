@@ -32,6 +32,7 @@ flowchart LR
 | 05 | [Packet lab](05-packet-lab/) | Captures real packets and proves HTTP leaks a password while TLS does not; writes Wireshark `.pcap` | Python | pytest |
 | 06 | [Tenant leak check](06-tenant-leak-check/) | Can one Supabase user read another's rows? Two test accounts, read-only | Python | real Postgres + PostgREST |
 | 07 | [verify-gate](07-verify-gate/) | Proves a build runs before it is called done: break tests, evidence, recheck | Python | pytest |
+| 08 | [IDOR scan](08-idor-scan/) | Can one account of any REST API read another account's resource by changing an ID? Two test accounts, read-only | Python | pytest (built-in stand-in server) |
 
 Also on Apify: [Website Security Snapshot](https://apify.com/hamidqachba/website-security-snapshot), a headers, TLS and cookie audit.
 
