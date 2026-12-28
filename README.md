@@ -39,8 +39,6 @@ python3 09-agent-attack-lab/attack_lab.py    # no install, no API key, no networ
 | [03 Async port scanner](03-async-port-scanner/) | What is listening? `asyncio`, banner grabbing, refuses public targets by default |
 | [05 Packet lab](05-packet-lab/) | Does HTTP really leak passwords? Captures the packets and compares with TLS |
 
-Also on Apify: [Website Security Snapshot](https://apify.com/hamidqachba/website-security-snapshot), a headers, TLS and cookie audit.
-
 ## Run everything
 
 ```bash
