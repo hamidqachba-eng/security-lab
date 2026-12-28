@@ -2,37 +2,43 @@
 
 [![CI](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-145%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-175-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 
-Small, tested security tools and experiments, built to learn by doing and to show the work.
-Everything here is **defensive or educational**, runs on your own machines, and ships with tests.
+Security tools for AI agents and the apps around them, plus the fundamentals underneath.
+Each project is small, tested, and says what it does not cover.
 
-```mermaid
-flowchart LR
-    A["Live host or VM"] --> SG
-    B["auth.log"] --> T02
-    C["n8n workflow JSON"] --> T04
-    D["Loopback traffic"] --> T05
-    SG["Scope guard: refuses public targets unless authorized"] --> T01["01 Linux audit: Markdown report"]
-    SG --> T03["03 Async port scanner: asyncio TCP plus banner grab"]
-    T02["02 SSH brute-force detector: sliding window, IPv4/IPv6"] --> OUT
-    T04["04 n8n workflow scanner: secrets, open webhooks, AI-agent launch gate, SARIF"] --> OUT
-    T05["05 Packet lab: proves HTTP leaks while TLS does not"] --> OUT
-    T01 --> OUT["Test-backed output, no secret ever printed in full"]
-    T03 --> OUT
+**Short on time?** Start with the [agent attack lab](09-agent-attack-lab/). It assumes the model is already hijacked
+and tests what the code still stops: 8 of 8 attacks work on the undefended agent, 0 of 8 on the defended one.
+
+```bash
+git clone https://github.com/hamidqachba-eng/security-lab && cd security-lab
+python3 09-agent-attack-lab/attack_lab.py    # no install, no API key, no network
 ```
 
-| # | Project | What it proves | Language | Tests |
-|---|---------|----------------|----------|-------|
-| 01 | [Linux audit](01-linux-audit/) | Server hardening checks (SSH, accounts, permissions, exposure) as a Markdown report | Bash | fixture-based, shellcheck-clean |
-| 02 | [SSH brute-force detector](02-ssh-bruteforce-detector/) | Log parsing, sliding-window detection, IPv4/IPv6, edge cases | Python | pytest |
-| 03 | [Async port scanner](03-async-port-scanner/) | TCP, `asyncio`, banner grabbing, a scope guard that refuses non-private targets | Python | pytest |
-| 04 | [n8n workflow scanner](04-n8n-workflow-scanner/) | Static analysis of automation workflows: secrets, open webhooks, shell/eval; SARIF output. `agentscan.py` adds an AI-agent launch gate: what a stranger can make an agent do, with a client-ready report (EN/AR) | Python | pytest |
-| 05 | [Packet lab](05-packet-lab/) | Captures real packets and proves HTTP leaks a password while TLS does not; writes Wireshark `.pcap` | Python | pytest |
-| 06 | [Tenant leak check](06-tenant-leak-check/) | Can one Supabase user read another's rows? Two test accounts, read-only | Python | real Postgres + PostgREST |
-| 07 | [verify-gate](07-verify-gate/) | Proves a build runs before it is called done: break tests, evidence, recheck | Python | pytest |
-| 08 | [IDOR scan](08-idor-scan/) | Can one account of any REST API read another account's resource by changing an ID? Two test accounts, read-only | Python | pytest (built-in stand-in server) |
+## AI agent security
+
+| Project | Question it answers |
+|---|---|
+| [09 Agent attack lab](09-agent-attack-lab/) | If an attacker controls the model, what can the agent still do? Eight attacks mapped to OWASP, seven defences, each proven by removing it |
+| [04 n8n agent and workflow scanner](04-n8n-workflow-scanner/) | What can a stranger make this n8n agent do? Reads the export only; reports in SARIF, or client-ready HTML in English and Arabic |
+
+## Access control and release checks
+
+| Project | Question it answers |
+|---|---|
+| [06 Tenant leak check](06-tenant-leak-check/) | Can one Supabase user read another's rows? Tested against real Postgres and PostgREST |
+| [08 IDOR scan](08-idor-scan/) | Can one account read another's data by changing an ID? Works on any REST API, read-only |
+| [07 verify-gate](07-verify-gate/) | Does the build really run, or does it only claim to? Break tests, saved evidence, independent recheck |
+
+## Fundamentals
+
+| Project | Question it answers |
+|---|---|
+| [01 Linux audit](01-linux-audit/) | Is this server hardened? SSH, accounts, permissions, exposure (Bash) |
+| [02 SSH brute-force detector](02-ssh-bruteforce-detector/) | Who is hammering SSH? Sliding window over `auth.log`, IPv4 and IPv6 |
+| [03 Async port scanner](03-async-port-scanner/) | What is listening? `asyncio`, banner grabbing, refuses public targets by default |
+| [05 Packet lab](05-packet-lab/) | Does HTTP really leak passwords? Captures the packets and compares with TLS |
 
 Also on Apify: [Website Security Snapshot](https://apify.com/hamidqachba/website-security-snapshot), a headers, TLS and cookie audit.
 
