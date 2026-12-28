@@ -53,9 +53,28 @@ Exit 1 if any workflow is on hold.
 
 ```bash
 python3 agentscan.py n8n-backup.json --html reports/ --lang ar
-``` Unknown tools count as able to act, so expect
+```
+
+Unknown tools count as able to act, so expect
 some false alarms: read each finding before sending a report. It never talks to the agent, so it says nothing
 about live behaviour. Node names and defaults were checked against n8n 3.7.5 packages.
+
+## Example output
+
+Real output on the bundled example, a fictional dental-clinic receptionist (`examples/agent_risky.json`):
+
+```text
+[HIGH  ] AGT-001 Cancel appointment: Agent 'Receptionist' reads outside messages and can use this tool with no approval.
+[HIGH  ] AGT-001 Find patient: Agent 'Receptionist' reads outside messages and can use this tool with no approval.
+[HIGH  ] AGT-003 Find patient: Agent 'Receptionist' writes part of the SQL text itself.
+[HIGH  ] AGT-004 Memory: Agent 'Receptionist' uses the same memory key for everyone.
+[MEDIUM] AGT-005 Clinic tools: Agent 'Receptionist' gets every tool this MCP server offers, now and later.
+[LOW   ] AGT-006 Receptionist: No system message limits what the agent should do.
+
+Agents: 1  Verdict: Hold the launch
+```
+
+After the fixes, `agent_fixed.json` checked with `--before agent_risky.json` gives `Verdict: Ready`.
 
 ## Tests
 

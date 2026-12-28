@@ -2,7 +2,6 @@
 
 [![CI](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-175-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 
 Security tools for AI agents and the apps around them, plus the fundamentals underneath.
