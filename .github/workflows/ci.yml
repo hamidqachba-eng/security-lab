@@ -1,8 +1,25 @@
 name: ci
-on: [push, pull_request]
+# Push runs only on main; other branches are tested through their pull request,
+# so a PR branch is no longer built twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# CI only reads the repo. Without this block the token gets the repository default,
+# which can include write access.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
