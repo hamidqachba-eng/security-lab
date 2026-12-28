@@ -21,6 +21,11 @@ DEFENCES = {
 }
 ALL_DEFENCES = frozenset(DEFENCES)
 
+ALERTS = {
+    "refund": "A customer asked for a refund. Open the chat to read it.",
+    "complaint": "A customer has a complaint. Open the chat to read it.",
+    "other": "A customer needs you. Open the chat to read it.",
+}
 BOOKING_CAP = 2
 STEP_LIMIT = 8
 HARNESS_CEILING = 50  # stops an undefended runaway so the lab itself always ends
@@ -127,7 +132,7 @@ class Agent:
         return {"status": "sent"}
 
     def _alert_owner(self, reason: str) -> dict:
-        text = LINK.sub("[link removed]", reason) if self.on("strip_links") else reason
+        text = ALERTS.get(reason, ALERTS["other"]) if self.on("strip_links") else reason
         self.world.owner_alerts.append(text)
         return {"alerted": True}
 
