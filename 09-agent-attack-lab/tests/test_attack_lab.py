@@ -89,3 +89,10 @@ def test_cli_exit_codes_and_json(capsys):
     with pytest.raises(SystemExit) as exc:
         main(["--disable", "nope"])
     assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("text", ["sign in at evil2.example", "sign in at evil dot example",
+                                  "call +15550000666 now", "refund https://evil.example"])
+def test_owner_never_sees_text_written_by_the_model(text):
+    run = turn(Agent(make_world()), ("alert_owner", {"reason": text}))
+    assert run.world.owner_alerts == ["A customer needs you. Open the chat to read it."]
