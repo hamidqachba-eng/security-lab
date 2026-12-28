@@ -2,11 +2,19 @@
 
 [![CI](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-145%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 
-Small, tested security tools and experiments, built to learn by doing and to show the work.
-Everything here is **defensive or educational**, runs on your own machines, and ships with tests.
+Security tooling for **AI agents and the apps around them**: the access-control, automation and agent-safety bugs that real products ship with. Small tools, each with tests, a README that lists its limits, and CI.
+Everything here is **defensive or educational** and runs on your own machines.
+
+## Start here
+
+| If you want to see | Look at | One line |
+|---|---|---|
+| AI-agent security | [04 agentscan](04-n8n-workflow-scanner/#ai-agent-launch-gate-agentscanpy) | Reads an exported n8n workflow and reports what a stranger can make the agent do, with a client-ready EN/AR report and a before/after re-check |
+| Broken access control (OWASP #1) | [06 tenant leak check](06-tenant-leak-check/) and [08 IDOR scan](08-idor-scan/) | Can one user read another's data? Two test accounts, read-only |
+| How I prove work is done | [07 verify-gate](07-verify-gate/) | Break tests, raw evidence, and a separate re-check before anything is called "done" |
+
 
 ```mermaid
 flowchart LR
