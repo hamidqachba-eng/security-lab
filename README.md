@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hamidqachba-eng/security-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-91%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-145%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.12-blue)
 
 Small, tested security tools and experiments, built to learn by doing and to show the work.
@@ -17,7 +17,7 @@ flowchart LR
     SG["Scope guard: refuses public targets unless authorized"] --> T01["01 Linux audit: Markdown report"]
     SG --> T03["03 Async port scanner: asyncio TCP plus banner grab"]
     T02["02 SSH brute-force detector: sliding window, IPv4/IPv6"] --> OUT
-    T04["04 n8n workflow scanner: secrets, open webhooks, SARIF"] --> OUT
+    T04["04 n8n workflow scanner: secrets, open webhooks, AI-agent launch gate, SARIF"] --> OUT
     T05["05 Packet lab: proves HTTP leaks while TLS does not"] --> OUT
     T01 --> OUT["Test-backed output, no secret ever printed in full"]
     T03 --> OUT
@@ -28,7 +28,7 @@ flowchart LR
 | 01 | [Linux audit](01-linux-audit/) | Server hardening checks (SSH, accounts, permissions, exposure) as a Markdown report | Bash | fixture-based, shellcheck-clean |
 | 02 | [SSH brute-force detector](02-ssh-bruteforce-detector/) | Log parsing, sliding-window detection, IPv4/IPv6, edge cases | Python | pytest |
 | 03 | [Async port scanner](03-async-port-scanner/) | TCP, `asyncio`, banner grabbing, a scope guard that refuses non-private targets | Python | pytest |
-| 04 | [n8n workflow scanner](04-n8n-workflow-scanner/) | Static analysis of automation workflows: secrets, open webhooks, shell/eval; SARIF output | Python | pytest |
+| 04 | [n8n workflow scanner](04-n8n-workflow-scanner/) | Static analysis of automation workflows: secrets, open webhooks, shell/eval; SARIF output. `agentscan.py` adds an AI-agent launch gate: what a stranger can make an agent do, with a client-ready report (EN/AR) | Python | pytest |
 | 05 | [Packet lab](05-packet-lab/) | Captures real packets and proves HTTP leaks a password while TLS does not; writes Wireshark `.pcap` | Python | pytest |
 | 06 | [Tenant leak check](06-tenant-leak-check/) | Can one Supabase user read another's rows? Two test accounts, read-only | Python | real Postgres + PostgREST |
 | 07 | [verify-gate](07-verify-gate/) | Proves a build runs before it is called done: break tests, evidence, recheck | Python | pytest |

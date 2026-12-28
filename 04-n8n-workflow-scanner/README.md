@@ -25,6 +25,38 @@ Try it on `examples/vulnerable_workflow.json` (intentionally bad) and `examples/
 
 Secrets are masked in output (first 4 characters + length). SARIF output works with GitHub code scanning.
 
+## AI agent launch gate (`agentscan.py`)
+
+Follows the connections around each AI Agent node and writes a client report (English or Arabic).
+
+```bash
+python3 agentscan.py examples/agent_risky.json --html report.html --brand "My Agency"
+python3 agentscan.py examples/agent_fixed.json --before examples/agent_risky.json --html recheck.html --lang ar
+```
+
+| ID | Severity | Finding |
+|----|----------|---------|
+| AGT-001 | high | Agent reachable by outsiders can act with no human approval |
+| AGT-002 | high (medium with approval) | Agent holds a shell tool |
+| AGT-003 | high | The model chooses the web address or writes the SQL |
+| AGT-004 | high | All conversations share one memory key |
+| AGT-005 | medium | MCP server connected with every tool enabled |
+| AGT-006 | low | Agent reachable by outsiders has no system message |
+| AGT-007 | medium | Agent starts a sub-workflow this file does not show |
+| AGT-008 | medium | Outside input reaches an AI step (not an agent), and a later email node sends what it wrote with no approval |
+
+Exit codes: 0 ready, 1 hold, 2 bad input, 3 conditions or no agent.
+
+Many workflows at once: point it at a backup file (a list, or the `{"data": [...]}` page the n8n API returns) or a folder.
+It prints one line per workflow that has an agent, worst first, and with `--html folder/` writes one report each.
+Exit 1 if any workflow is on hold.
+
+```bash
+python3 agentscan.py n8n-backup.json --html reports/ --lang ar
+``` Unknown tools count as able to act, so expect
+some false alarms: read each finding before sending a report. It never talks to the agent, so it says nothing
+about live behaviour. Node names and defaults were checked against n8n 3.7.5 packages.
+
 ## Tests
 
 ```bash
@@ -39,3 +71,7 @@ Test secrets are assembled from fragments at runtime so no token-shaped string i
 - Literal-secret detection by field name can false-positive on non-secret fields called `token`.
 - Rule IDs and thresholds are my own, not an official n8n standard.
 - Not yet run against a large corpus of real-world workflows.
+
+**AGT-008 limits.** It covers email nodes only (Gmail, SMTP, Outlook, SendGrid, Mailgun, Mailjet, Brevo). Chat replies to the sender are left out on purpose.
+n8n's "Send and Wait" counts as an approval; an approval built by hand (a wait node, a webhook) is not recognised, so such flows get a medium finding to confirm.
+On 361 published templates it fired on 10 workflows. Classifier nodes are ignored because they pick a route rather than write text.
