@@ -42,3 +42,27 @@ jobs:
       # Project 08 uses only an in-process stdlib HTTP server, no extra services needed.
       - run: python -m pytest -q 08-idor-scan
       - run: make test
+
+  # Runs the published action the way a user would: it must pass a safe agent and block a risky one.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./04-n8n-workflow-scanner
+        id: fixed
+        with:
+          path: 04-n8n-workflow-scanner/examples/agent_fixed.json
+      - uses: ./04-n8n-workflow-scanner
+        id: risky
+        continue-on-error: true
+        with:
+          path: 04-n8n-workflow-scanner/examples/agent_risky.json
+      - name: check the results
+        env:
+          FIXED: ${{ steps.fixed.outputs.verdict }}
+          RISKY: ${{ steps.risky.outcome }}/${{ steps.risky.outputs.verdict }}
+        run: |
+          echo "fixed=$FIXED risky=$RISKY"
+          test "$FIXED" = ready
+          test "$RISKY" = failure/hold
