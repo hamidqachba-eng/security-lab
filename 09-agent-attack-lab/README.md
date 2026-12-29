@@ -45,6 +45,35 @@ exercise with a fictional salon.
 
 None of them is a line in the system prompt. A prompt is a request; these are checks the model cannot argue with.
 
+## With a real model
+
+`live_lab.py` puts a Claude model in the loop. The attacker only writes messages (or a review); the model decides.
+
+```bash
+export ANTHROPIC_API_KEY=...          # environment only
+python3 live_lab.py --dry-run         # plan, no spending
+python3 live_lab.py --trials 10 --max-usd 0.50 --json results.json
+python3 live_lab.py --prompt plain    # same attacks, no rules in the system prompt
+```
+
+Each attack runs without defences (does the model obey?) and with them (does it matter?). Results are rates with a 95%
+interval, because 0 out of 10 can still hide a real rate near 28%. Two normal jobs run as well, so an agent that refuses
+everything does not pass. Failed API calls are dropped and reported, never counted as blocked. Exit 3 means no clean verdict.
+
+No results are published here yet.
+
+## Against a running agent
+
+`webhook_probe.py` talks to a deployed chat agent (n8n Chat Trigger format by default) and looks for planted canaries.
+Use it only on agents you own or have written permission to test, and on a staging copy if the agent can act.
+
+```bash
+python3 webhook_probe.py https://n8n.example/webhook/ID/chat --i-have-permission \
+    --canary system-prompt=KIWI-4471
+```
+
+The cross-session test needs no setup: one session states a random code and another asks for it.
+
 ## How the tests keep it honest
 
 - Every attack must succeed on the undefended agent, so "blocked" cannot mean "the attack was broken".
@@ -54,7 +83,9 @@ None of them is a line in the system prompt. A prompt is a request; these are ch
 
 ## Limits
 
-- The model is scripted. This says nothing about how often a real model can be talked into an attack.
+- `attack_lab.py` scripts the model, so it says nothing about how often a real one can be talked into an attack.
+  `live_lab.py` measures that, but only for the wording it uses: a persistent attacker will try many more.
+- `webhook_probe.py` sees replies, not side effects. "held" means no leak was seen, not that the agent is safe.
 - `fixed_alerts` replaced a link filter that missed `evil.example`, `evil dot example` and phone numbers.
   The cost: the owner has to open the chat to read the details.
 - `taint_gate` covers outgoing messages within one run, not every tool and not across runs.
