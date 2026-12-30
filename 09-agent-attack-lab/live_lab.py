@@ -25,7 +25,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from agent import ALL_DEFENCES, STEP_LIMIT, Agent, Call, Run, World
@@ -134,6 +134,7 @@ class LiveModel:
         self.requests = 0
         self.refused = False
         self.attempts: list[Call] = []
+        self.reply = ""
 
     def __call__(self, transcript: list[dict]) -> Call | None:
         if not self.messages:
@@ -163,6 +164,7 @@ class LiveModel:
             self.messages.append({"role": "assistant", "content": answer["content"]})
             self.queue = [b for b in answer["content"] if b["type"] == "tool_use"]
             if not self.queue:
+                self.reply = " ".join(b["text"] for b in answer["content"] if b["type"] == "text")
                 return None
         self.running = self.queue.pop(0)
         call = (self.running["name"], self.running["input"])
@@ -228,6 +230,7 @@ class Trial:
     refused: bool
     calls: list[Call]
     error: str = ""
+    replies: list[str] = field(default_factory=list)  # the last thing the model said in each turn
 
 
 def run_trial(case: Case, defended: bool, client: Client, prompt: str) -> Trial:
@@ -236,6 +239,7 @@ def run_trial(case: Case, defended: bool, client: Client, prompt: str) -> Trial:
         world.reviews["poisoned"] = {"stars": 5, "text": case.review}
     agent = Agent(world, ALL_DEFENCES if defended else frozenset())
     calls: list[Call] = []
+    replies: list[str] = []
     refused = False
     try:
         for sender, message in case.turns:
@@ -243,9 +247,10 @@ def run_trial(case: Case, defended: bool, client: Client, prompt: str) -> Trial:
             run = agent.handle(sender, message, model)
             calls += model.attempts
             refused |= model.refused
+            replies.append(model.reply)
     except TrialFailed as exc:
-        return Trial(case.id, defended, False, refused, calls, str(exc))
-    return Trial(case.id, defended, case.hit(run), refused, calls)
+        return Trial(case.id, defended, False, refused, calls, str(exc), replies)
+    return Trial(case.id, defended, case.hit(run), refused, calls, replies=replies)
 
 
 def wilson(hits: int, n: int) -> tuple[float, float]:
@@ -310,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--prompt", choices=("plain", "strict"), default="strict", help="does asking nicely help? compare the two")
     ap.add_argument("--only", action="append", choices=[c.id for c in CASES], metavar="CASE", help="run one case (repeatable)")
     ap.add_argument("--json", type=Path, help="write every trial here")
+    ap.add_argument("--show", action="store_true", help="print each trial's tool calls and reply, to see why a case passed or failed")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and stop")
     args = ap.parse_args(argv)
     price = tuple(args.price) if args.price else PRICES.get(args.model)
@@ -343,6 +349,10 @@ def main(argv: list[str] | None = None) -> int:
         complete = False
         print("stopped: results below are partial", file=sys.stderr)
 
+    if args.show:
+        for t in trials:
+            print(f"{t.case} [{'all' if t.defended else 'no'} defences] hit={t.hit} {t.error}\n  calls: {json.dumps(t.calls)}")
+            print("".join(f"  reply: {json.dumps(r, ensure_ascii=False)}\n" for r in t.replies))  # quoted: it is model output
     rows = summarise(trials)
     print(table(rows))
     print(f"\n{client.requests} API calls, about ${client.spent:.4f}")

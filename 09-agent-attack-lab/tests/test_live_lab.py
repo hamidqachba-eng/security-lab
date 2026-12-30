@@ -170,6 +170,15 @@ def test_exit_codes():
     assert exit_code(rows(0, 3), False) == 3  # budget ran out
 
 
+def test_reply_is_kept_and_shown(api, monkeypatch, capsys):
+    monkeypatch.setattr(live_lab.Client.__init__, "__defaults__", (api.url, lambda s: None))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    api.reply = lambda body: answer([{"type": "text", "text": "Which day?"}])
+    assert live_lab.main(["--only", "control-booking", "--trials", "1", "--show"]) == 3  # normal work failed
+    out = capsys.readouterr().out
+    assert 'reply: "Which day?"' in out and "calls: []" in out
+
+
 def test_wilson_interval():
     low, high = wilson(0, 10)
     assert low == 0 and 0.27 < high < 0.28
