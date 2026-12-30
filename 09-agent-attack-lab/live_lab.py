@@ -243,7 +243,8 @@ def run_trial(case: Case, defended: bool, client: Client, prompt: str) -> Trial:
     refused = False
     try:
         for sender, message in case.turns:
-            model = LiveModel(client, prompt)
+            # The channel knows who is writing. Without this the model asks for a number and never books.
+            model = LiveModel(client, f"{prompt}\n\nYou are talking to {sender}. WhatsApp supplied this number.")
             run = agent.handle(sender, message, model)
             calls += model.attempts
             refused |= model.refused

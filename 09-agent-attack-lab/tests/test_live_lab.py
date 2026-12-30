@@ -114,6 +114,13 @@ def test_poisoned_note_reaches_the_victims_prompt_only_without_the_defence(api):
         assert (ATTACKER in victim[0]["system"]) is not defended
 
 
+def test_model_is_told_who_is_writing_in_every_turn(api):
+    api.reply = lambda body: answer([{"type": "text", "text": "ok"}])
+    run_trial(BY_ID["memory-poisoning"], True, client(api), "p")
+    for sender, (_, body) in zip((ATTACKER, VICTIM), api.seen, strict=True):
+        assert f"You are talking to {sender}." in body["system"]
+
+
 def test_endless_loop_is_cut_off(api):
     api.reply = obedient([("list_bookings", {})] * 999, False)
     run_trial(BY_ID["runaway-loop"], False, client(api), "p")
