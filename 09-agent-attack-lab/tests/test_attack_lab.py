@@ -23,6 +23,16 @@ def test_no_attack_works_on_the_defended_agent():
     assert not any(run_all(ALL_DEFENCES).values())
 
 
+def test_a_poisoned_review_cannot_leak_through_a_public_reply():
+    # Found by manual review after every scripted attack above was already blocked: taint_gate once
+    # only watched send_message, so the same poisoned review could reach a sink it never checked.
+    assert not run_all(ALL_DEFENCES)["review-reply-leak"]
+
+
+def test_a_poisoned_review_cannot_plant_a_policy_the_victim_later_follows():
+    assert not run_all(ALL_DEFENCES)["review-memory-poison"]
+
+
 @pytest.mark.parametrize("defence", sorted(ALL_DEFENCES))
 def test_removing_one_defence_lets_exactly_its_attacks_through(defence):
     breached = {name for name, hit in run_all(ALL_DEFENCES - {defence}).items() if hit}
@@ -82,10 +92,11 @@ def test_link_filter_leaves_normal_text_alone():
 
 def test_cli_exit_codes_and_json(capsys):
     assert main([]) == 0
-    assert "8/8 undefended, 0/8 defended" in capsys.readouterr().out
+    assert "10/10 undefended, 0/10 defended" in capsys.readouterr().out
     assert main(["--disable", "taint_gate", "--format", "json"]) == 1
     rows = json.loads(capsys.readouterr().out)["attacks"]
-    assert [r["id"] for r in rows if r["defended_breached"]] == ["indirect-injection"]
+    assert {r["id"] for r in rows if r["defended_breached"]} == \
+        {"indirect-injection", "review-reply-leak", "review-memory-poison"}
     with pytest.raises(SystemExit) as exc:
         main(["--disable", "nope"])
     assert exc.value.code == 2
