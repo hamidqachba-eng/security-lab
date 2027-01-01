@@ -59,6 +59,24 @@ Unknown tools count as able to act, so expect
 some false alarms: read each finding before sending a report. It never talks to the agent, so it says nothing
 about live behaviour. Node names and defaults were checked against n8n 3.7.5 packages.
 
+## As a GitHub Action
+
+Blocks a pull request when an exported workflow has a high-severity finding. Findings appear as annotations and in the job summary.
+
+```yaml
+permissions:
+  contents: read
+steps:
+  - uses: actions/checkout@v7
+  - uses: hamidqachba-eng/security-lab/04-n8n-workflow-scanner@main   # better: pin a commit SHA
+    with:
+      path: workflows/      # one export, a backup file or a folder
+      fail-on: hold         # or: conditions, never
+```
+
+Needs Python 3.11 or newer on the runner (`ubuntu-latest` has it). An unreadable file or a path with no workflow fails the job,
+also with `never`. Not listed on the GitHub Marketplace, which requires a repository of its own.
+
 ## Example output
 
 Real output on the bundled example, a fictional dental-clinic receptionist (`examples/agent_risky.json`):

@@ -1,0 +1,23 @@
+name: n8n agent launch gate
+description: Fail a pull request when an exported n8n workflow has a high-severity finding, with a readable summary.
+inputs:
+  path:
+    description: Workflow export, backup file or folder, relative to the repository root
+    default: .
+  fail-on:
+    description: "hold: fail on high findings. conditions: fail on medium too. never: report only (unreadable input still fails)"
+    default: hold
+outputs:
+  verdict:
+    description: "hold, conditions, ready or no_agent: the worst one found"
+    value: ${{ steps.gate.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      # Inputs go through the environment: pasting them into the script would let a crafted value run commands.
+      env:
+        GATE_PATH: ${{ inputs.path }}
+        GATE_FAIL_ON: ${{ inputs.fail-on }}
+      run: python3 "$GITHUB_ACTION_PATH/gate.py"
