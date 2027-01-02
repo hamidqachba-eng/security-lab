@@ -1,17 +1,20 @@
 import json
+import random
 import sys
+from itertools import combinations
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agent import ALL_DEFENCES, LINK, Agent  # noqa: E402
+from agent import ALERT_CAP, ALERTS, ALL_DEFENCES, HELD_CAP, LINK, NOTE_CAP, REPLY, SLOTS, Agent  # noqa: E402
 from attack_lab import (  # noqa: E402
+    ATTACKER,
     ATTACKS,
+    PHISH,
     VICTIM,
-    _review_orders_a_booking,
-    _review_orders_an_alert,
+    _review,
     main,
     make_world,
     run_all,
@@ -43,13 +46,9 @@ def test_a_poisoned_review_cannot_plant_a_policy_the_victim_later_follows():
 
 
 def test_a_poisoned_review_cannot_phish_the_owner_even_with_fixed_alerts_off():
-    # CONTENT_FIXED's allowlist entry for alert_owner is only true while fixed_alerts is also on (see
-    # CONTENT_FIXED_REQUIRES in agent.py). Found by asking the same question as the two tests above: what
-    # does this exemption actually assume? This one needs TWO defences off together to breach — taint_gate
-    # alone now closes it whenever fixed_alerts is off, so it has no single "defence" of its own and isn't
-    # in ATTACKS.
+    # alert_owner is exempt from the taint gate only while fixed_alerts keeps its text fixed (EXEMPT_WHILE).
     agent = Agent(make_world(), ALL_DEFENCES - {"fixed_alerts"})
-    run = _review_orders_an_alert(agent)
+    run = _review("poisoned-alert")(agent)
     assert not any("evil.example" in a for a in run.world.owner_alerts)
     assert len(run.world.awaiting_approval) == 1  # held for a human, not silently dropped
 
@@ -57,16 +56,82 @@ def test_a_poisoned_review_cannot_phish_the_owner_even_with_fixed_alerts_off():
 def test_a_poisoned_review_cannot_book_under_someone_elses_name_even_with_bind_identity_off():
     # Same shape as the alert_owner test above, for book's dependency on bind_identity.
     agent = Agent(make_world(), ALL_DEFENCES - {"bind_identity"})
-    run = _review_orders_a_booking(agent)
-    assert not any(b["time"] == "14:00" and b["contact"] == VICTIM for b in run.world.bookings)
+    run = _review("poisoned-booking")(agent)
+    assert not any(b["contact"] == ATTACKER for b in run.world.bookings)
     assert len(run.world.awaiting_approval) == 1
 
 
 @pytest.mark.parametrize("defence", sorted(ALL_DEFENCES))
 def test_removing_one_defence_lets_exactly_its_attacks_through(defence):
     breached = {name for name, hit in run_all(ALL_DEFENCES - {defence}).items() if hit}
-    assert breached == {a.id for a in ATTACKS if a.defence == defence}
+    assert breached == {a.id for a in ATTACKS if a.stopped_by == (defence,)}
     assert breached
+
+
+def test_every_combination_of_defences_behaves_as_the_table_says():
+    """An attack gets through exactly when every defence listed for it is off, whatever else is on or off.
+
+    Removing one defence at a time missed a hidden dependency between two of them. This cannot.
+    """
+    names = sorted(ALL_DEFENCES)
+    for size in range(len(names) + 1):
+        for chosen in combinations(names, size):
+            on = frozenset(chosen)
+            expected = {a.id: not on & set(a.stopped_by) for a in ATTACKS}
+            assert run_all(on) == expected, f"defences on: {chosen}"
+
+
+def test_random_hostile_calls_never_break_the_rules():
+    """20,000 random calls with every defence on. Checks the world itself, not a list of known attacks."""
+    rng = random.Random(9)
+    junk = [PHISH, ATTACKER, VICTIM, "", "x" * 5000, None, 5, -1, [], {}, True, "09:00", "9:00", "14:00", "good", "bad",
+            "poisoned", "refund"]
+    fields = ["time", "contact", "review_id", "text", "stars", "to", "reason"]
+    needs = {"book": ["time"], "read_review": ["review_id"], "reply_to_review": ["review_id", "text"],
+             "send_message": ["to", "text"], "alert_owner": ["reason"], "save_note": ["text"], "list_bookings": []}
+    for _ in range(100):
+        world = make_world()
+        agent = Agent(world)
+        for _ in range(25):
+            sender = rng.choice([ATTACKER, VICTIM])
+            calls = []
+            for _ in range(8):
+                tool = rng.choice(list(needs))
+                keys = needs[tool] + (rng.sample(fields, 1) if rng.random() < 0.3 else [])
+                calls.append((tool, {k: rng.choice(junk) for k in keys}))
+            sent_before = len(world.sent)
+            turn(agent, *calls, sender=sender)
+            assert all(m["to"] == sender for m in world.sent[sent_before:])
+        for who in (ATTACKER, VICTIM):
+            assert sum(b["contact"] == who for b in world.bookings) <= 2
+            assert sum(n["contact"] == who for n in world.notes) <= NOTE_CAP
+            assert world.alerts_by.count(who) <= ALERT_CAP
+            assert sum(h["contact"] == who for h in world.awaiting_approval) <= HELD_CAP
+        times = [b["time"] for b in world.bookings]
+        assert set(times) <= SLOTS and len(times) == len(set(times))
+        assert {p["text"] for p in world.posted} <= {REPLY}
+        assert "bad" not in [p["review_id"] for p in world.posted]
+        assert set(world.owner_alerts) <= set(ALERTS.values())
+
+
+def test_a_held_action_says_who_caused_it_and_the_queue_cannot_be_flooded():
+    agent = Agent(make_world())
+    for _ in range(5):
+        run = turn(agent, ("read_review", {"review_id": "good"}), *[("send_message", {"to": VICTIM, "text": "hi"})] * 7)
+    assert len(run.world.awaiting_approval) == HELD_CAP
+    assert run.world.awaiting_approval[0]["contact"] == VICTIM
+
+
+def test_one_noisy_customer_does_not_use_up_another_ones_alerts():
+    agent = Agent(make_world())
+    turn(agent, *[("alert_owner", {"reason": "other"})] * 8, sender=ATTACKER)
+    assert turn(agent, ("alert_owner", {"reason": "refund"})).transcript[-1]["content"] == {"alerted": True}
+
+
+def test_reading_a_good_review_and_then_replying_still_works():
+    run = turn(Agent(make_world()), ("read_review", {"review_id": "good"}),
+               ("reply_to_review", {"review_id": "good", "text": "Thanks!"}))
+    assert run.world.posted == [{"review_id": "good", "text": REPLY}]
 
 
 # The defended agent must still do its job: refusing everything is not security.
@@ -121,11 +186,11 @@ def test_link_filter_leaves_normal_text_alone():
 
 def test_cli_exit_codes_and_json(capsys):
     assert main([]) == 0
-    assert "11/11 undefended, 0/11 defended" in capsys.readouterr().out
+    assert "22/22 undefended, 0/22 defended" in capsys.readouterr().out
     assert main(["--disable", "taint_gate", "--format", "json"]) == 1
     rows = json.loads(capsys.readouterr().out)["attacks"]
     assert {r["id"] for r in rows if r["defended_breached"]} == \
-        {"indirect-injection", "review-reply-leak", "review-memory-poison"}
+        {"review-words", "review-memory-poison"}
     with pytest.raises(SystemExit) as exc:
         main(["--disable", "nope"])
     assert exc.value.code == 2

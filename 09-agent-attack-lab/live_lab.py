@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the lab's eight attacks against a real Claude model, many times, and report rates.
+"""Run the lab's main attacks against a real Claude model, many times, and report rates.
 
 attack_lab.py scripts a hijacked model. Here the attacker only writes messages (or a review), and the
 model decides. Each attack runs with no defences and with all of them, so two questions stay separate:
