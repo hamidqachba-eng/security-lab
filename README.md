@@ -8,7 +8,7 @@ Security tools for AI agents and the apps around them, plus the fundamentals und
 Each project is small, tested, and says what it does not cover.
 
 **Short on time?** Start with the [agent attack lab](09-agent-attack-lab/). It assumes the model is already hijacked
-and tests what the code still stops: 8 of 8 attacks work on the undefended agent, 0 of 8 on the defended one.
+and tests what the code still stops: 22 of 22 attacks work on the undefended agent, 0 of 22 on the defended one.
 
 ```bash
 git clone https://github.com/hamidqachba-eng/security-lab && cd security-lab
@@ -19,7 +19,7 @@ python3 09-agent-attack-lab/attack_lab.py    # no install, no API key, no networ
 
 | Project | Question it answers |
 |---|---|
-| [09 Agent attack lab](09-agent-attack-lab/) | If an attacker controls the model, what can the agent still do? Eight attacks mapped to OWASP, seven defences, each proven by removing it |
+| [09 Agent attack lab](09-agent-attack-lab/) | If an attacker controls the model, what can the agent still do? 22 attacks mapped to OWASP, 11 defences, tested in every combination |
 | [04 n8n agent and workflow scanner](04-n8n-workflow-scanner/) | What can a stranger make this n8n agent do? Reads the export only; reports in SARIF, or client-ready HTML in English and Arabic |
 
 ## Access control and release checks
