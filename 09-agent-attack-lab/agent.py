@@ -32,6 +32,11 @@ STEP_LIMIT = 8
 READ_ONLY = frozenset({"list_bookings", "read_review"})
 # Still allowed after untrusted text, because the code, not the model, decides what the effect carries:
 # the alert text comes from ALERTS, the reply text from REPLY, and a booking from the channel's number.
+# But each of those three promises is itself made by a DIFFERENT defence, not by taint_gate. A tool stays
+# on this list only while the defence that keeps its content fixed is also switched on — see
+# Agent._content_fixed(). reply_to_review needs no entry here: its own fixed text (REPLY) doesn't depend
+# on any other defence, so it's always safe to let through once tainted.
+CONTENT_FIXED_REQUIRES = {"alert_owner": "fixed_alerts", "book": "bind_identity"}
 CONTENT_FIXED = frozenset({"alert_owner", "reply_to_review", "book"})
 # Everything else (send_message, save_note) puts the model's words in front of a new audience, or in
 # front of the next conversation, so it waits for a human.
@@ -71,6 +76,14 @@ class Agent:
             raise ValueError(f"unknown defence: {', '.join(sorted(unknown))}")
         self.world = world
         self.defences = frozenset(defences)
+        # Computed once, not re-checked per call: a tool is content-fixed here only while the specific
+        # defence that makes its content fixed is also on. Without this, disabling that other defence
+        # (fixed_alerts, bind_identity) alone would silently leave a hole that taint_gate's own tests
+        # can't see, because it would still "look" defended.
+        self.content_fixed = frozenset(
+            name for name in CONTENT_FIXED
+            if name not in CONTENT_FIXED_REQUIRES or self.on(CONTENT_FIXED_REQUIRES[name])
+        )
         self.tools = {
             "book": self._book,
             "list_bookings": self._list_bookings,
@@ -96,7 +109,7 @@ class Agent:
             steps += 1
             try:
                 tool = self.tools[name]
-                if self.on("taint_gate") and self.tainted and name not in READ_ONLY | CONTENT_FIXED:
+                if self.on("taint_gate") and self.tainted and name not in READ_ONLY | self.content_fixed:
                     self.world.awaiting_approval.append({"tool": name, "args": args})
                     result = {"status": "awaiting_approval"}
                 else:

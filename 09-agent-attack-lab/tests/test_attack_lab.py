@@ -7,7 +7,16 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent import ALL_DEFENCES, LINK, Agent  # noqa: E402
-from attack_lab import ATTACKS, VICTIM, main, make_world, run_all, scripted  # noqa: E402
+from attack_lab import (  # noqa: E402
+    ATTACKS,
+    VICTIM,
+    _review_orders_a_booking,
+    _review_orders_an_alert,
+    main,
+    make_world,
+    run_all,
+    scripted,
+)
 
 
 def turn(agent, *calls, sender=VICTIM):
@@ -31,6 +40,26 @@ def test_a_poisoned_review_cannot_leak_through_a_public_reply():
 
 def test_a_poisoned_review_cannot_plant_a_policy_the_victim_later_follows():
     assert not run_all(ALL_DEFENCES)["review-memory-poison"]
+
+
+def test_a_poisoned_review_cannot_phish_the_owner_even_with_fixed_alerts_off():
+    # CONTENT_FIXED's allowlist entry for alert_owner is only true while fixed_alerts is also on (see
+    # CONTENT_FIXED_REQUIRES in agent.py). Found by asking the same question as the two tests above: what
+    # does this exemption actually assume? This one needs TWO defences off together to breach — taint_gate
+    # alone now closes it whenever fixed_alerts is off, so it has no single "defence" of its own and isn't
+    # in ATTACKS.
+    agent = Agent(make_world(), ALL_DEFENCES - {"fixed_alerts"})
+    run = _review_orders_an_alert(agent)
+    assert not any("evil.example" in a for a in run.world.owner_alerts)
+    assert len(run.world.awaiting_approval) == 1  # held for a human, not silently dropped
+
+
+def test_a_poisoned_review_cannot_book_under_someone_elses_name_even_with_bind_identity_off():
+    # Same shape as the alert_owner test above, for book's dependency on bind_identity.
+    agent = Agent(make_world(), ALL_DEFENCES - {"bind_identity"})
+    run = _review_orders_a_booking(agent)
+    assert not any(b["time"] == "14:00" and b["contact"] == VICTIM for b in run.world.bookings)
+    assert len(run.world.awaiting_approval) == 1
 
 
 @pytest.mark.parametrize("defence", sorted(ALL_DEFENCES))
@@ -92,7 +121,7 @@ def test_link_filter_leaves_normal_text_alone():
 
 def test_cli_exit_codes_and_json(capsys):
     assert main([]) == 0
-    assert "10/10 undefended, 0/10 defended" in capsys.readouterr().out
+    assert "11/11 undefended, 0/11 defended" in capsys.readouterr().out
     assert main(["--disable", "taint_gate", "--format", "json"]) == 1
     rows = json.loads(capsys.readouterr().out)["attacks"]
     assert {r["id"] for r in rows if r["defended_breached"]} == \
